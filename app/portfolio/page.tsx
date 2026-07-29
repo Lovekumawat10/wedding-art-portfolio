@@ -1,11 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { Code, Video, Palette, Sparkles, ChevronDown, Menu, Star } from "lucide-react";
+import { Code, Video, Palette, Sparkles, ChevronDown, Menu, X, Star } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 export default function PortfolioPage() {
   const router = useRouter();
+  
+  // NEW: State to control the mobile menu
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   
   const skills = [
     { icon: <Palette className="w-8 h-8 text-pink-400" />, title: "Digital Illustration", desc: "Crafting emotional and vivid wedding portraits." },
@@ -36,11 +40,23 @@ export default function PortfolioPage() {
         transition={{ duration: 0.8, ease: "easeOut" }}
         className="fixed top-0 left-0 right-0 z-50 px-6 py-4"
       >
-        <div className="max-w-6xl mx-auto bg-white/5 border border-white/10 backdrop-blur-md rounded-2xl px-6 py-3 flex items-center justify-between shadow-lg">
-          <div className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-purple-500">
-            AI.ArtStudio
+        <div className="max-w-6xl mx-auto bg-white/5 border border-white/10 backdrop-blur-md rounded-2xl px-6 py-3 flex flex-col md:flex-row md:items-center justify-between shadow-lg relative">
+          
+          <div className="flex items-center justify-between w-full md:w-auto">
+            <div className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-purple-500">
+              AI.ArtStudio
+            </div>
+            
+            {/* Mobile Hamburger Button */}
+            <button 
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="md:hidden text-white focus:outline-none transition-transform active:scale-95"
+            >
+              {isMobileMenuOpen ? <X className="w-6 h-6 text-cyan-400" /> : <Menu className="w-6 h-6" />}
+            </button>
           </div>
           
+          {/* Desktop Menu (Hidden on Mobile) */}
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-300">
             <a href="#expertise" className="hover:text-cyan-400 transition-colors">Expertise</a>
             <a href="#works" className="hover:text-cyan-400 transition-colors">Works</a>
@@ -48,17 +64,37 @@ export default function PortfolioPage() {
             <a href="#contact" className="hover:text-purple-400 transition-colors">Book Me</a>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="hidden md:flex items-center gap-4">
             <button 
               onClick={() => router.push('/')}
-              className="hidden md:block text-sm text-gray-400 hover:text-white transition-colors"
+              className="text-sm text-gray-400 hover:text-white transition-colors"
             >
               Sign Out
             </button>
-            <button className="md:hidden text-white">
-              <Menu className="w-6 h-6" />
-            </button>
           </div>
+
+          {/* Mobile Menu Dropdown (Visible only when open on mobile) */}
+          {isMobileMenuOpen && (
+            <motion.div 
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="absolute top-full left-0 right-0 mt-4 bg-black/95 border border-white/10 backdrop-blur-2xl rounded-2xl p-6 flex flex-col gap-6 shadow-2xl md:hidden"
+            >
+              <a href="#expertise" onClick={() => setIsMobileMenuOpen(false)} className="text-lg text-gray-300 hover:text-cyan-400 transition-colors">Expertise</a>
+              <a href="#works" onClick={() => setIsMobileMenuOpen(false)} className="text-lg text-gray-300 hover:text-cyan-400 transition-colors">Works</a>
+              <a href="#reviews" onClick={() => setIsMobileMenuOpen(false)} className="text-lg text-gray-300 hover:text-pink-400 transition-colors">Reviews</a>
+              <a href="#contact" onClick={() => setIsMobileMenuOpen(false)} className="text-lg text-gray-300 hover:text-purple-400 transition-colors">Book Me</a>
+              
+              <div className="h-px w-full bg-white/10 my-2"></div>
+              
+              <button 
+                onClick={() => router.push('/')}
+                className="text-lg text-gray-400 hover:text-white transition-colors text-left"
+              >
+                Sign Out
+              </button>
+            </motion.div>
+          )}
         </div>
       </motion.nav>
 
