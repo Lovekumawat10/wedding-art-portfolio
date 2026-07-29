@@ -2,30 +2,40 @@
 
 import { motion } from "framer-motion";
 import { Mail, Lock, User, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { 
-  signInWithPopup, 
+  signInWithRedirect, // NEW: Mobile friendly Google login
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword,
   sendEmailVerification,
-  reload, // NEW: Lets us refresh the user's status silently
-  signOut
+  reload, 
+  signOut,
+  onAuthStateChanged // NEW: Listens for the Google redirect return
 } from "firebase/auth";
 import { auth, googleProvider } from "../firebase";
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [error, setError] = useState("");
-  
-  // NEW: State to track if we are waiting for them to click the email link
   const [isWaiting, setIsWaiting] = useState(false);
-  
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
 
   const router = useRouter();
+
+  // NEW: Listen for the user automatically returning from the Google login screen
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      // We check if user exists AND is verified. 
+      // Google accounts are auto-verified, so this works perfectly for them!
+      if (user && user.emailVerified) {
+        router.push("/portfolio");
+      }
+    });
+    return () => unsubscribe();
+  }, [router]);
 
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault(); 
@@ -44,7 +54,7 @@ export default function AuthPage() {
         }
 
         console.log("Successfully logged in with verified email!");
-        window.location.href = '/portfolio';
+        router.push('/portfolio');
         
       } else {
         // --- REAL REGISTER WITH AUTO-DETECT ---
@@ -64,7 +74,7 @@ export default function AuthPage() {
             if (auth.currentUser.emailVerified) {
               clearInterval(verificationCheck); // Stop checking
               console.log("Email verified! Teleporting to portfolio...");
-              window.location.href = '/portfolio'; // Teleport!
+              router.push('/portfolio'); // Teleport!
             }
           }
         }, 3000);
@@ -86,12 +96,12 @@ export default function AuthPage() {
     }
   };
 
+  // NEW: Updated Google Login to use Redirect instead of Popup
   const handleGoogleLogin = async () => {
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      if (result.user) {
-        window.location.href = '/portfolio';
-      }
+      await signInWithRedirect(auth, googleProvider);
+      // The redirect takes them to Google, so we don't need to push to portfolio here.
+      // The useEffect at the top will catch them when they come back!
     } catch (error: any) {
       console.error("GOOGLE LOGIN ERROR: ", error);
       setError(`Error: ${error.message}`);
@@ -111,7 +121,6 @@ export default function AuthPage() {
       >
         <div className="p-8 md:p-12 flex flex-col justify-center min-h-[500px]">
           
-          {/* If we are waiting for email verification, show this cool screen! */}
           {isWaiting ? (
             <motion.div 
               initial={{ opacity: 0, scale: 0.9 }}
@@ -139,7 +148,6 @@ export default function AuthPage() {
               </div>
             </motion.div>
           ) : (
-            /* Otherwise, show the normal Login/Register Form */
             <>
               <div className="mb-8">
                 <h2 className="text-3xl font-bold mb-2 flex items-center gap-2">
